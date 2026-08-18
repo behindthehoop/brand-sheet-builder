@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brand Proposal Sheet Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #0b0d12;
+    color: #e8eaf0;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* ── Toolbar ─────────────────────────────────────────────── */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(232,234,240,.08);
+  }
+  header .title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    margin-right: 10px;
+  }
+  header label.field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: rgba(232,234,240,.55);
+  }
+  header input[type="text"] {
+    background: #1c1f27;
+    border: 1px solid rgba(232,234,240,.14);
+    border-radius: 6px;
+    color: #e8eaf0;
+    font: 500 13px 'IBM Plex Mono', monospace;
+    padding: 7px 10px;
+    width: 180px;
+  }
+  header input[type="text"]:focus { outline: 1.5px solid #8fa8d8; }
+  .btn {
+    appearance: none;
+    border: 1px solid rgba(232,234,240,.18);
+    background: #1c1f27;
+    color: #e8eaf0;
+    border-radius: 6px;
+    font: 500 13px 'IBM Plex Mono', monospace;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .btn:hover { background: #262a34; }
+  .btn.primary {
+    background: #8fa8d8;
+    border-color: #8fa8d8;
+    color: #12141a;
+    font-weight: 600;
+  }
+  .btn.primary:hover { background: #b4c6e8; border-color: #b4c6e8; }
+  .btn.primary:disabled { opacity: .5; cursor: wait; }
+  .spacer { flex: 1; }
+  .hint-bar {
+    padding: 8px 24px 0;
+    font-size: 12px;
+    color: rgba(232,234,240,.38);
+  }
+
+  /* ── Scaled stage ────────────────────────────────────────── */
+  .stage { padding: 18px 24px 40px; }
+  .scaler { transform-origin: top left; }
+
+  /* ── The sheet (1920×1080, matches the design handoff) ───── */
+  #sheet {
+    width: 1920px;
+    height: 1080px;
+    background: #12141a;
+    color: #e8eaf0;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 48px 56px;
+    display: grid;
+    grid-template-columns: 1.25fr 0.85fr 0.95fr 0.95fr;
+    grid-template-rows: auto 2.1fr 1.35fr auto;
+    gap: 22px;
+  }
+  .sheet-head {
+    grid-column: 1/5;
+    display: flex;
+    align-items: baseline;
+    gap: 24px;
+  }
+  #t-name {
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .sheet-sub { font-size: 15px; color: rgba(232,234,240,.5); }
+  .guide {
+    margin-left: auto;
+    font-size: 13px;
+    color: rgba(232,234,240,.38);
+  }
+  .cell {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+  }
+  .lab {
+    font-size: 13px;
+    letter-spacing: .14em;
+    color: rgba(232,234,240,.45);
+  }
+  .zone-wrap { flex: 1; min-height: 0; position: relative; }
+  .cell-note { font-size: 12px; color: rgba(232,234,240,.32); }
+
+  .c-primary    { grid-row: 2/3; }
+  .c-vertical   { grid-row: 2/3; }
+  .c-alternate  { grid-column: 3/5; }
+  .c-horizontal { grid-column: 1/4; }
+
+  .light-panel {
+    flex: 1;
+    min-height: 0;
+    background: #f4f2ee;
+    border-radius: 8px;
+    padding: 14px;
+    position: relative;
+    color: #3a3d46;
+  }
+
+  .smallbar {
+    grid-column: 1/5;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    background: #1c1f27;
+    border-radius: 10px;
+    padding: 18px 28px;
+  }
+  .tabmock {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #262a34;
+    border-radius: 8px;
+    padding: 8px 14px;
+  }
+  .tabbar { height: 7px; width: 110px; background: rgba(232,234,240,.15); border-radius: 4px; }
+  .sizecap { font-size: 12px; color: rgba(232,234,240,.35); }
+  .favrow { display: flex; align-items: center; gap: 10px; }
+
+  /* ── Drop slots ──────────────────────────────────────────── */
+  .slot {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--r, 8px);
+    cursor: pointer;
+  }
+  .slot img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: none;
+  }
+  .slot.filled img { display: block; }
+  .slot .ring {
+    position: absolute;
+    inset: 0;
+    border: 1.5px dashed currentColor;
+    border-radius: var(--r, 8px);
+    opacity: .35;
+    pointer-events: none;
+    transition: opacity .12s, border-color .12s;
+  }
+  .slot.filled .ring { display: none; }
+  .slot .ph {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    text-align: center;
+    font-size: 14px;
+    color: currentColor;
+    opacity: .45;
+    pointer-events: none;
+    padding: 8px;
+  }
+  .slot .ph small { font-size: 11px; opacity: .75; }
+  .slot.filled .ph { display: none; }
+  .slot:hover .ph { opacity: .8; }
+  .slot.over .ring { border-color: #8fa8d8; opacity: 1; }
+  .slot.over { background: rgba(143,168,216,.08); }
+  .slot.mini .ph { display: none; }
+
+  /* Export: hide placeholder captions and guide text; keep rings
+     on empty slots (matches the blank reference export). */
+  #sheet.exporting .ph,
+  #sheet.exporting .guide,
+  #sheet.exporting .cell-note { visibility: hidden; }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="title">BRAND SHEET BUILDER</span>
+  <label class="field">game name
+    <input id="in-name" type="text" placeholder="GAME NAME" maxlength="40">
+  </label>
+  <label class="field">proposed by
+    <input id="in-by" type="text" placeholder="your name" maxlength="60">
+  </label>
+  <button class="btn" id="btn-smallicon" type="button" title="Fill the 16 / 32 / 64 px slots with one master icon">upload small-size icon</button>
+  <span class="spacer"></span>
+  <button class="btn" id="btn-reset" type="button">reset</button>
+  <button class="btn primary" id="btn-download" type="button">download png</button>
+</header>
+<div class="hint-bar">Drop a PNG / SVG / JPEG onto any dashed zone, or click a zone to browse. Everything stays in your browser — nothing is uploaded to a server.</div>
+
+<div class="stage">
+  <div class="scaler">
+    <div id="sheet">
+      <div class="sheet-head">
+        <div id="t-name">GAME NAME</div>
+        <div class="sheet-sub">Brand proposal · Proposed by <span id="t-by">—</span></div>
+        <div class="guide">Drop PNG / SVG onto any zone · dashed = drop zone</div>
+      </div>
+
+      <div class="cell c-primary">
+        <div class="lab">PRIMARY MARK</div>
+        <div class="zone-wrap"><div class="slot" data-slot="primary" data-ph="Drop primary mark"></div></div>
+        <div class="cell-note">The mark on its own, on dark. Leave clear space baked in.</div>
+      </div>
+
+      <div class="cell c-vertical">
+        <div class="lab">VERTICAL LOCKUP</div>
+        <div class="zone-wrap"><div class="slot" data-slot="vertical" data-ph="Drop vertical lockup"></div></div>
+        <div class="cell-note">Icon over wordmark — portrait.</div>
+      </div>
+
+      <div class="cell c-alternate">
+        <div class="lab">ALTERNATE MARK</div>
+        <div class="zone-wrap"><div class="slot" data-slot="alternate" data-ph="Drop alternate mark"></div></div>
+        <div class="cell-note">Secondary / simplified mark, badge, or monogram.</div>
+      </div>
+
+      <div class="cell c-horizontal">
+        <div class="lab">HORIZONTAL LOCKUP</div>
+        <div class="zone-wrap"><div class="slot" data-slot="horizontal" data-ph="Drop horizontal lockup"></div></div>
+      </div>
+
+      <div class="cell">
+        <div class="lab">LIGHT CHECK</div>
+        <div class="light-panel">
+          <div class="slot" data-slot="lightcheck" data-ph="Drop dark-on-light version" style="--r:6px"></div>
+        </div>
+      </div>
+
+      <div class="smallbar">
+        <div class="lab">SMALL SIZE</div>
+        <div class="tabmock">
+          <div class="slot mini" data-slot="fav16" style="width:16px;height:16px;--r:3px"></div>
+          <div class="tabbar"></div>
+          <div class="sizecap">tab · 16px</div>
+        </div>
+        <div class="favrow">
+          <div class="slot mini" data-slot="fav64" style="width:64px;height:64px;--r:8px"></div>
+          <div class="sizecap">64</div>
+        </div>
+        <div class="favrow">
+          <div class="slot mini" data-slot="fav32" style="width:32px;height:32px;--r:5px"></div>
+          <div class="sizecap">32</div>
+        </div>
+        <div class="guide">Click a box to add the master icon at each size.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/svg+xml" hidden>
+
+<script>
+(() => {
+  const ACCEPT = ['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/svg+xml'];
+  const FAVS = ['fav16', 'fav32', 'fav64'];
+  const sheet = document.getElementById('sheet');
+  const fileInput = document.getElementById('file-input');
+  const state = {};        // slot id -> data URL
+  let pickTargets = null;  // slot ids the next file pick fills
+
+  // ── Slots: build inner DOM, wire click + drag-drop ──────────
+  document.querySelectorAll('.slot').forEach((el) => {
+    const img = document.createElement('img');
+    img.alt = '';
+    const ring = document.createElement('div');
+    ring.className = 'ring';
+    el.append(img, ring);
+    if (el.dataset.ph) {
+      const ph = document.createElement('div');
+      ph.className = 'ph';
+      ph.innerHTML = el.dataset.ph + '<small>drop or click to browse</small>';
+      el.append(ph);
+    }
+
+    el.addEventListener('click', () => {
+      pickTargets = [el.dataset.slot];
+      fileInput.click();
+    });
+    el.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      el.classList.add('over');
+    });
+    el.addEventListener('dragleave', () => el.classList.remove('over'));
+    el.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      el.classList.remove('over');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) ingest(f, [el.dataset.slot]);
+    });
+  });
+
+  function ingest(file, targets) {
+    if (!file || ACCEPT.indexOf(file.type) < 0) {
+      alert('Please use a PNG, SVG, JPEG, WebP, or AVIF image.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => targets.forEach((id) => fillSlot(id, reader.result));
+    reader.readAsDataURL(file);
+  }
+
+  function fillSlot(id, url) {
+    const el = document.querySelector('.slot[data-slot="' + id + '"]');
+    if (!el) return;
+    state[id] = url;
+    el.querySelector('img').src = url;
+    el.classList.add('filled');
+  }
+
+  fileInput.addEventListener('change', () => {
+    const f = fileInput.files && fileInput.files[0];
+    if (f && pickTargets) ingest(f, pickTargets);
+    fileInput.value = '';
+    pickTargets = null;
+  });
+
+  // One master icon fills all three favicon sizes.
+  document.getElementById('btn-smallicon').addEventListener('click', () => {
+    pickTargets = FAVS.slice();
+    fileInput.click();
+  });
+
+  // ── Text fields ─────────────────────────────────────────────
+  const inName = document.getElementById('in-name');
+  const inBy = document.getElementById('in-by');
+  inName.addEventListener('input', () => {
+    document.getElementById('t-name').textContent = inName.value.trim() || 'GAME NAME';
+  });
+  inBy.addEventListener('input', () => {
+    document.getElementById('t-by').textContent = inBy.value.trim() || '—';
+  });
+
+  // ── Reset ───────────────────────────────────────────────────
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    Object.keys(state).forEach((k) => delete state[k]);
+    document.querySelectorAll('.slot').forEach((el) => {
+      el.classList.remove('filled');
+      el.querySelector('img').removeAttribute('src');
+    });
+    inName.value = '';
+    inBy.value = '';
+    document.getElementById('t-name').textContent = 'GAME NAME';
+    document.getElementById('t-by').textContent = '—';
+  });
+
+  // ── Responsive preview scale ────────────────────────────────
+  const stage = document.querySelector('.stage');
+  const scaler = document.querySelector('.scaler');
+  function fit() {
+    const w = stage.clientWidth - 48;
+    const s = Math.min(1, w / 1920);
+    scaler.style.transform = 'scale(' + s + ')';
+    scaler.style.height = (1080 * s) + 'px';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  // ── PNG export ──────────────────────────────────────────────
+  const btnDl = document.getElementById('btn-download');
+  async function exportPng() {
+    await document.fonts.ready;
+    sheet.classList.add('exporting');
+    try {
+      return await htmlToImage.toPng(sheet, {
+        width: 1920,
+        height: 1080,
+        pixelRatio: 1,
+        backgroundColor: '#12141a',
+      });
+    } finally {
+      sheet.classList.remove('exporting');
+    }
+  }
+  btnDl.addEventListener('click', async () => {
+    btnDl.disabled = true;
+    btnDl.textContent = 'rendering…';
+    try {
+      const url = await exportPng();
+      const a = document.createElement('a');
+      const name = (inName.value.trim() || 'brand-sheet')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      a.download = (name || 'brand-sheet') + '-brand-proposal.png';
+      a.href = url;
+      a.click();
+    } catch (err) {
+      console.error(err);
+      alert('Export failed — try again, or use a different browser.');
+    } finally {
+      btnDl.disabled = false;
+      btnDl.textContent = 'download png';
+    }
+  });
+
+  // Exposed for automated testing.
+  window.__app = { fillSlot, exportPng, state };
+})();
+</script>
+</body>
+</html>
