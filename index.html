@@ -50,6 +50,8 @@
     width: 180px;
   }
   header input[type="text"]:focus { outline: 1.5px solid #8fa8d8; }
+  header label.check { cursor: pointer; user-select: none; }
+  header label.check input { accent-color: #8fa8d8; cursor: pointer; }
   .btn {
     appearance: none;
     border: 1px solid rgba(232,234,240,.18);
@@ -177,7 +179,24 @@
     object-fit: contain;
     display: none;
   }
+  /* Breathing room so trimmed art never touches the frame. */
+  .slot:not(.mini) img.main {
+    inset: 16px;
+    width: calc(100% - 32px);
+    height: calc(100% - 32px);
+  }
   .slot.imgfill img.main { display: block; }
+  /* Persistent hairline around the large mark areas (not the favicons).
+     currentColor so it reads on the light-check panel too. */
+  .slot:not(.mini) .edge {
+    position: absolute;
+    inset: 0;
+    border: 1px solid currentColor;
+    border-radius: var(--r, 8px);
+    opacity: .16;
+    pointer-events: none;
+  }
+  .slot:not(.has) .edge { display: none; }
   .slot .ring {
     position: absolute;
     inset: 0;
@@ -213,7 +232,7 @@
   /* Auto-composed lockups (primary + wordmark) */
   .compose {
     position: absolute;
-    inset: 0;
+    inset: 16px;
     display: none;
     pointer-events: none;
   }
@@ -279,6 +298,7 @@
   <label class="field">proposed by
     <input id="in-by" type="text" placeholder="your name" maxlength="60">
   </label>
+  <label class="field check"><input id="in-trim" type="checkbox" checked> auto-trim padding</label>
   <span class="spacer"></span>
   <button class="btn" id="btn-reset" type="button">reset</button>
   <button class="btn primary" id="btn-download" type="button">download png</button>
@@ -351,7 +371,11 @@
   const SIMPLE = ['primary', 'wordmark', 'lightcheck'];
   const sheet = document.getElementById('sheet');
   const fileInput = document.getElementById('file-input');
-  const state = {};        // slot id -> uploaded data URL
+  const state = {};        // slot id -> original uploaded data URL
+  const trimCache = {};    // slot id -> auto-trimmed version of state[id]
+  let autoTrim = true;
+  // What actually renders: the trimmed copy when auto-trim is on.
+  const pick = (id) => (autoTrim && trimCache[id]) || state[id];
   let pickTargets = null;  // slot ids the next file pick fills
 
   const slotEl = (id) => document.querySelector('.slot[data-slot="' + id + '"]');
@@ -393,6 +417,7 @@
       clr.addEventListener('click', (e) => {
         e.stopPropagation();
         delete state[id];
+        delete trimCache[id];
         renderAll();
       });
       el.append(clr);
@@ -417,16 +442,91 @@
     });
   });
 
+  // Crop the dead margin off an upload so logos with baked-in padding
+  // don't float in their zone (object-fit:contain then centers what's
+  // left). Transparent padding is trimmed on alpha; a fully opaque image
+  // is trimmed against a uniform border color sampled from its corners.
+  // Anything ambiguous — no clear border, decode failure, an SVG with no
+  // intrinsic size — resolves to the original, untouched.
+  function trimPadding(url) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onerror = () => resolve(url);
+      img.onload = () => {
+        const w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) return resolve(url);
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        let data;
+        try { data = ctx.getImageData(0, 0, w, h).data; } catch (e) { return resolve(url); }
+
+        const at = (x, y) => (y * w + x) * 4;
+        let transparent = false;
+        for (let i = 3; i < data.length; i += 4) {
+          if (data[i] < 250) { transparent = true; break; }
+        }
+
+        let isBg;
+        if (transparent) {
+          isBg = (o) => data[o + 3] < 16;
+        } else {
+          const TOL = 12;
+          const c = at(0, 0);
+          const bg = [data[c], data[c + 1], data[c + 2]];
+          const near = (o) => Math.abs(data[o] - bg[0]) <= TOL &&
+                              Math.abs(data[o + 1] - bg[1]) <= TOL &&
+                              Math.abs(data[o + 2] - bg[2]) <= TOL;
+          // All four corners must agree, else this isn't padding to cut.
+          const corners = [at(w - 1, 0), at(0, h - 1), at(w - 1, h - 1)];
+          if (!corners.every(near)) return resolve(url);
+          isBg = near;
+        }
+
+        let top = 0, bottom = h - 1, left = 0, right = w - 1;
+        const rowBg = (y) => {
+          for (let x = 0; x < w; x++) if (!isBg(at(x, y))) return false;
+          return true;
+        };
+        const colBg = (x) => {
+          for (let y = top; y <= bottom; y++) if (!isBg(at(x, y))) return false;
+          return true;
+        };
+        while (top < bottom && rowBg(top)) top++;
+        while (bottom > top && rowBg(bottom)) bottom--;
+        while (left < right && colBg(left)) left++;
+        while (right > left && colBg(right)) right--;
+
+        const nw = right - left + 1, nh = bottom - top + 1;
+        // Nothing to cut, or the scan ate the whole image (a blank upload).
+        if (nw < 2 || nh < 2 || (nw === w && nh === h)) return resolve(url);
+        const out = document.createElement('canvas');
+        out.width = nw; out.height = nh;
+        out.getContext('2d').drawImage(cv, left, top, nw, nh, 0, 0, nw, nh);
+        resolve(out.toDataURL('image/png'));
+      };
+      img.src = url;
+    });
+  }
+
+  // Store an upload, show it immediately, then swap in the trimmed copy.
+  function accept(ids, url) {
+    ids.forEach((id) => { state[id] = url; delete trimCache[id]; });
+    renderAll();
+    return trimPadding(url).then((cut) => {
+      if (cut !== url) ids.forEach((id) => { if (state[id] === url) trimCache[id] = cut; });
+      renderAll();
+    });
+  }
+
   function ingest(file, targets) {
     if (!file || ACCEPT.indexOf(file.type) < 0) {
       alert('Please use a PNG, SVG, JPEG, WebP, or AVIF image.');
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => {
-      targets.forEach((id) => { state[id] = reader.result; });
-      renderAll();
-    };
+    reader.onload = () => { accept(targets, reader.result); };
     reader.readAsDataURL(file);
   }
 
@@ -453,7 +553,7 @@
 
   function setLockup(id, url) {
     const el = slotEl(id);
-    const own = state[id];
+    const own = pick(id);
     const composed = !own && state.primary && state.wordmark;
     el.classList.toggle('imgfill', !!own);
     el.classList.toggle('composed', !!composed);
@@ -463,14 +563,14 @@
     if (own) img.src = own;
     else img.removeAttribute('src');
     if (composed) {
-      el.querySelector('.cp').src = state.primary;
-      el.querySelector('.cw').src = state.wordmark;
+      el.querySelector('.cp').src = pick('primary');
+      el.querySelector('.cw').src = pick('wordmark');
     }
   }
 
   function renderAll() {
-    SIMPLE.forEach((id) => setPlain(id, state[id]));
-    FAVS.forEach((id) => setPlain(id, state[id] || state.primary));
+    SIMPLE.forEach((id) => setPlain(id, pick(id)));
+    FAVS.forEach((id) => setPlain(id, pick(id) || pick('primary')));
     setLockup('horizontal');
     setLockup('vertical');
   }
@@ -485,9 +585,16 @@
     document.getElementById('t-by').textContent = inBy.value.trim() || '—';
   });
 
+  // ── Auto-trim toggle ────────────────────────────────────────
+  document.getElementById('in-trim').addEventListener('change', (e) => {
+    autoTrim = e.target.checked;
+    renderAll();
+  });
+
   // ── Reset ───────────────────────────────────────────────────
   document.getElementById('btn-reset').addEventListener('click', () => {
     Object.keys(state).forEach((k) => delete state[k]);
+    Object.keys(trimCache).forEach((k) => delete trimCache[k]);
     renderAll();
     inName.value = '';
     inBy.value = '';
@@ -547,8 +654,8 @@
   });
 
   // Exposed for automated testing.
-  function fillSlot(id, url) { state[id] = url; renderAll(); }
-  window.__app = { fillSlot, exportPng, state, renderAll };
+  function fillSlot(id, url) { return accept([id], url); }
+  window.__app = { fillSlot, exportPng, state, trimCache, renderAll, trimPadding };
 })();
 </script>
 </body>

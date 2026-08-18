@@ -22,6 +22,15 @@ leave the visitor's machine.
 Hover a filled zone and hit **×** to remove an upload — lockups fall back to the
 auto-built version.
 
+## Auto-trim
+
+Uploads are cropped to their artwork on the way in, so logos exported with wide
+margins don't float in their zone or blow out the lockup spacing. Transparent
+padding is trimmed on alpha; a fully opaque image is trimmed against a uniform
+border color sampled from its corners. Images without a clear border (full-bleed
+art, gradients) are left untouched. Uncheck **auto-trim padding** in the toolbar
+to use files exactly as uploaded.
+
 Accepted formats: PNG, SVG, JPEG, WebP, AVIF.
 
 ## Hosting on GitHub Pages
