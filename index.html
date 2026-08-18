@@ -124,12 +124,11 @@
     color: rgba(232,234,240,.45);
   }
   .zone-wrap { flex: 1; min-height: 0; position: relative; }
-  .zone-wrap.fixed { flex: 0 0 120px; }
   .cell-note { font-size: 12px; color: rgba(232,234,240,.32); }
 
   .c-primary    { grid-row: 2/3; }
   .c-vertical   { grid-row: 2/3; }
-  .c-alternate  { grid-column: 3/5; }
+  .c-wordmark   { grid-column: 3/5; }
   .c-horizontal { grid-column: 1/4; }
 
   .light-panel {
@@ -310,12 +309,10 @@
         <div class="cell-note">Icon over wordmark — portrait.</div>
       </div>
 
-      <div class="cell c-alternate">
-        <div class="lab">ALTERNATE MARK</div>
-        <div class="zone-wrap"><div class="slot" data-slot="alternate" data-ph="Drop alternate mark"></div></div>
+      <div class="cell c-wordmark">
         <div class="lab">WORDMARK</div>
-        <div class="zone-wrap fixed"><div class="slot" data-slot="wordmark" data-ph="Drop wordmark"></div></div>
-        <div class="cell-note">Alternate: simplified mark, badge, or monogram. Wordmark: the name alone.</div>
+        <div class="zone-wrap"><div class="slot" data-slot="wordmark" data-ph="Drop wordmark"></div></div>
+        <div class="cell-note">The name alone — feeds both lockups.</div>
       </div>
 
       <div class="cell c-horizontal">
@@ -357,7 +354,7 @@
 (() => {
   const ACCEPT = ['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/svg+xml'];
   const FAVS = ['fav16', 'fav32', 'fav64'];
-  const SIMPLE = ['primary', 'wordmark', 'alternate', 'lightcheck'];
+  const SIMPLE = ['primary', 'wordmark', 'lightcheck'];
   const sheet = document.getElementById('sheet');
   const fileInput = document.getElementById('file-input');
   const state = {};        // slot id -> uploaded data URL

@@ -15,7 +15,6 @@ leave the visitor's machine.
   or upload a complete lockup of your own
 - **Horizontal lockup** — auto-built from primary + wordmark side by side at equal
   height, or upload a complete lockup of your own
-- **Alternate mark** — simplified mark, badge, or monogram
 - **Light check** — dark-on-light version
 - **Small size** — the primary mark at 16 / 32 / 64 px by default; use the
   *upload small-size icon* button (or drop onto a box) to override
