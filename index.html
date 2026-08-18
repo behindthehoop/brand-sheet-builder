@@ -279,7 +279,6 @@
   <label class="field">proposed by
     <input id="in-by" type="text" placeholder="your name" maxlength="60">
   </label>
-  <button class="btn" id="btn-smallicon" type="button" title="Fill the 16 / 32 / 64 px slots with one master icon">upload small-size icon</button>
   <span class="spacer"></span>
   <button class="btn" id="btn-reset" type="button">reset</button>
   <button class="btn primary" id="btn-download" type="button">download png</button>
@@ -337,7 +336,7 @@
           <div class="slot mini" data-slot="fav32" style="width:32px;height:32px;--r:5px"></div>
           <div class="sizecap">32</div>
         </div>
-        <div class="guide">Primary mark by default — drop or upload a master icon to override.</div>
+        <div class="guide">Primary mark by default — drop onto a box to override.</div>
       </div>
     </div>
   </div>
@@ -436,12 +435,6 @@
     if (f && pickTargets) ingest(f, pickTargets);
     fileInput.value = '';
     pickTargets = null;
-  });
-
-  // One master icon fills all three favicon sizes.
-  document.getElementById('btn-smallicon').addEventListener('click', () => {
-    pickTargets = FAVS.slice();
-    fileInput.click();
   });
 
   // ── Derived rendering ───────────────────────────────────────

@@ -16,8 +16,8 @@ leave the visitor's machine.
 - **Horizontal lockup** — auto-built from primary + wordmark side by side at equal
   height, or upload a complete lockup of your own
 - **Light check** — dark-on-light version
-- **Small size** — the primary mark at 16 / 32 / 64 px by default; use the
-  *upload small-size icon* button (or drop onto a box) to override
+- **Small size** — the primary mark at 16 / 32 / 64 px by default; drop onto a
+  box (or click it) to override a size
 
 Hover a filled zone and hit **×** to remove an upload — lockups fall back to the
 auto-built version.
