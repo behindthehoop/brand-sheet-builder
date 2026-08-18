@@ -124,7 +124,6 @@
     color: rgba(232,234,240,.45);
   }
   .zone-wrap { flex: 1; min-height: 0; position: relative; }
-  .cell-note { font-size: 12px; color: rgba(232,234,240,.32); }
 
   .c-primary    { grid-row: 2/3; }
   .c-vertical   { grid-row: 2/3; }
@@ -266,8 +265,7 @@
   /* Export: hide placeholder captions, guide text, and hover chrome;
      keep rings on empty slots (matches the blank reference export). */
   #sheet.exporting .ph,
-  #sheet.exporting .guide,
-  #sheet.exporting .cell-note { visibility: hidden; }
+  #sheet.exporting .guide { visibility: hidden; }
   #sheet.exporting .clr { display: none !important; }
 </style>
 </head>
@@ -300,19 +298,16 @@
       <div class="cell c-primary">
         <div class="lab">PRIMARY MARK</div>
         <div class="zone-wrap"><div class="slot" data-slot="primary" data-ph="Drop primary mark"></div></div>
-        <div class="cell-note">The mark on its own, on dark. Leave clear space baked in.</div>
       </div>
 
       <div class="cell c-vertical">
         <div class="lab">VERTICAL LOCKUP</div>
         <div class="zone-wrap"><div class="slot" data-slot="vertical" data-ph="Drop vertical lockup" data-ph2="or auto-built from primary + wordmark"></div></div>
-        <div class="cell-note">Icon over wordmark — portrait.</div>
       </div>
 
       <div class="cell c-wordmark">
         <div class="lab">WORDMARK</div>
         <div class="zone-wrap"><div class="slot" data-slot="wordmark" data-ph="Drop wordmark"></div></div>
-        <div class="cell-note">The name alone — feeds both lockups.</div>
       </div>
 
       <div class="cell c-horizontal">
