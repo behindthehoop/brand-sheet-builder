@@ -124,6 +124,7 @@
     color: rgba(232,234,240,.45);
   }
   .zone-wrap { flex: 1; min-height: 0; position: relative; }
+  .zone-wrap.fixed { flex: 0 0 120px; }
   .cell-note { font-size: 12px; color: rgba(232,234,240,.32); }
 
   .c-primary    { grid-row: 2/3; }
@@ -170,7 +171,7 @@
     border-radius: var(--r, 8px);
     cursor: pointer;
   }
-  .slot img {
+  .slot img.main {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -178,7 +179,7 @@
     object-fit: contain;
     display: none;
   }
-  .slot.filled img { display: block; }
+  .slot.imgfill img.main { display: block; }
   .slot .ring {
     position: absolute;
     inset: 0;
@@ -188,7 +189,7 @@
     pointer-events: none;
     transition: opacity .12s, border-color .12s;
   }
-  .slot.filled .ring { display: none; }
+  .slot.has .ring { display: none; }
   .slot .ph {
     position: absolute;
     inset: 0;
@@ -205,17 +206,70 @@
     padding: 8px;
   }
   .slot .ph small { font-size: 11px; opacity: .75; }
-  .slot.filled .ph { display: none; }
+  .slot.has .ph { display: none; }
   .slot:hover .ph { opacity: .8; }
   .slot.over .ring { border-color: #8fa8d8; opacity: 1; }
   .slot.over { background: rgba(143,168,216,.08); }
   .slot.mini .ph { display: none; }
 
-  /* Export: hide placeholder captions and guide text; keep rings
-     on empty slots (matches the blank reference export). */
+  /* Auto-composed lockups (primary + wordmark) */
+  .compose {
+    position: absolute;
+    inset: 0;
+    display: none;
+    pointer-events: none;
+  }
+  .slot.composed .compose { display: flex; }
+  .compose-h {
+    align-items: center;
+    justify-content: center;
+    gap: 40px;
+  }
+  .compose-h img {
+    height: 58%;
+    width: auto;
+    max-width: 46%;
+    object-fit: contain;
+  }
+  .compose-v { flex-direction: column; }
+  .compose-v .box {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .compose-v .box.p { height: 60%; }
+  .compose-v .box.w { height: 40%; }
+  .compose-v .box img {
+    max-width: 86%;
+    max-height: 88%;
+  }
+
+  /* Clear-upload button (hover, uploaded slots only) */
+  .clr {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 6px;
+    background: rgba(0,0,0,.6);
+    color: #fff;
+    font: 14px/1 'IBM Plex Mono', monospace;
+    cursor: pointer;
+    display: none;
+    z-index: 2;
+  }
+  .slot.uploaded:hover .clr { display: block; }
+  .clr:hover { background: rgba(0,0,0,.85); }
+
+  /* Export: hide placeholder captions, guide text, and hover chrome;
+     keep rings on empty slots (matches the blank reference export). */
   #sheet.exporting .ph,
   #sheet.exporting .guide,
   #sheet.exporting .cell-note { visibility: hidden; }
+  #sheet.exporting .clr { display: none !important; }
 </style>
 </head>
 <body>
@@ -233,7 +287,7 @@
   <button class="btn" id="btn-reset" type="button">reset</button>
   <button class="btn primary" id="btn-download" type="button">download png</button>
 </header>
-<div class="hint-bar">Drop a PNG / SVG / JPEG onto any dashed zone, or click a zone to browse. Everything stays in your browser — nothing is uploaded to a server.</div>
+<div class="hint-bar">Drop a PNG / SVG / JPEG onto any dashed zone, or click a zone to browse. Lockups build themselves from your primary mark + wordmark — or upload your own. Everything stays in your browser; nothing is uploaded to a server.</div>
 
 <div class="stage">
   <div class="scaler">
@@ -252,19 +306,21 @@
 
       <div class="cell c-vertical">
         <div class="lab">VERTICAL LOCKUP</div>
-        <div class="zone-wrap"><div class="slot" data-slot="vertical" data-ph="Drop vertical lockup"></div></div>
+        <div class="zone-wrap"><div class="slot" data-slot="vertical" data-ph="Drop vertical lockup" data-ph2="or auto-built from primary + wordmark"></div></div>
         <div class="cell-note">Icon over wordmark — portrait.</div>
       </div>
 
       <div class="cell c-alternate">
         <div class="lab">ALTERNATE MARK</div>
         <div class="zone-wrap"><div class="slot" data-slot="alternate" data-ph="Drop alternate mark"></div></div>
-        <div class="cell-note">Secondary / simplified mark, badge, or monogram.</div>
+        <div class="lab">WORDMARK</div>
+        <div class="zone-wrap fixed"><div class="slot" data-slot="wordmark" data-ph="Drop wordmark"></div></div>
+        <div class="cell-note">Alternate: simplified mark, badge, or monogram. Wordmark: the name alone.</div>
       </div>
 
       <div class="cell c-horizontal">
         <div class="lab">HORIZONTAL LOCKUP</div>
-        <div class="zone-wrap"><div class="slot" data-slot="horizontal" data-ph="Drop horizontal lockup"></div></div>
+        <div class="zone-wrap"><div class="slot" data-slot="horizontal" data-ph="Drop horizontal lockup" data-ph2="or auto-built from primary + wordmark"></div></div>
       </div>
 
       <div class="cell">
@@ -289,7 +345,7 @@
           <div class="slot mini" data-slot="fav32" style="width:32px;height:32px;--r:5px"></div>
           <div class="sizecap">32</div>
         </div>
-        <div class="guide">Click a box to add the master icon at each size.</div>
+        <div class="guide">Primary mark by default — drop or upload a master icon to override.</div>
       </div>
     </div>
   </div>
@@ -301,14 +357,18 @@
 (() => {
   const ACCEPT = ['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/svg+xml'];
   const FAVS = ['fav16', 'fav32', 'fav64'];
+  const SIMPLE = ['primary', 'wordmark', 'alternate', 'lightcheck'];
   const sheet = document.getElementById('sheet');
   const fileInput = document.getElementById('file-input');
-  const state = {};        // slot id -> data URL
+  const state = {};        // slot id -> uploaded data URL
   let pickTargets = null;  // slot ids the next file pick fills
+
+  const slotEl = (id) => document.querySelector('.slot[data-slot="' + id + '"]');
 
   // ── Slots: build inner DOM, wire click + drag-drop ──────────
   document.querySelectorAll('.slot').forEach((el) => {
     const img = document.createElement('img');
+    img.className = 'main';
     img.alt = '';
     const ring = document.createElement('div');
     ring.className = 'ring';
@@ -316,12 +376,39 @@
     if (el.dataset.ph) {
       const ph = document.createElement('div');
       ph.className = 'ph';
-      ph.innerHTML = el.dataset.ph + '<small>drop or click to browse</small>';
+      const sub = el.dataset.ph2 ? el.dataset.ph2 + '<br>' : '';
+      ph.innerHTML = el.dataset.ph + '<small>' + sub + 'drop or click to browse</small>';
       el.append(ph);
+    }
+    const id = el.dataset.slot;
+    if (id === 'horizontal' || id === 'vertical') {
+      const c = document.createElement('div');
+      if (id === 'horizontal') {
+        c.className = 'compose compose-h';
+        c.innerHTML = '<img class="cp" alt=""><img class="cw" alt="">';
+      } else {
+        c.className = 'compose compose-v';
+        c.innerHTML = '<div class="box p"><img class="cp" alt=""></div>' +
+                      '<div class="box w"><img class="cw" alt=""></div>';
+      }
+      el.append(c);
+    }
+    if (!el.classList.contains('mini')) {
+      const clr = document.createElement('button');
+      clr.type = 'button';
+      clr.className = 'clr';
+      clr.title = 'Remove this upload';
+      clr.textContent = '×';
+      clr.addEventListener('click', (e) => {
+        e.stopPropagation();
+        delete state[id];
+        renderAll();
+      });
+      el.append(clr);
     }
 
     el.addEventListener('click', () => {
-      pickTargets = [el.dataset.slot];
+      pickTargets = [id];
       fileInput.click();
     });
     el.addEventListener('dragover', (e) => {
@@ -335,7 +422,7 @@
       e.stopPropagation();
       el.classList.remove('over');
       const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (f) ingest(f, [el.dataset.slot]);
+      if (f) ingest(f, [id]);
     });
   });
 
@@ -345,16 +432,11 @@
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => targets.forEach((id) => fillSlot(id, reader.result));
+    reader.onload = () => {
+      targets.forEach((id) => { state[id] = reader.result; });
+      renderAll();
+    };
     reader.readAsDataURL(file);
-  }
-
-  function fillSlot(id, url) {
-    const el = document.querySelector('.slot[data-slot="' + id + '"]');
-    if (!el) return;
-    state[id] = url;
-    el.querySelector('img').src = url;
-    el.classList.add('filled');
   }
 
   fileInput.addEventListener('change', () => {
@@ -370,6 +452,44 @@
     fileInput.click();
   });
 
+  // ── Derived rendering ───────────────────────────────────────
+  // Simple slots show their own upload. Favicons fall back to the
+  // primary mark. Lockups prefer their own upload, else compose from
+  // primary + wordmark.
+  function setPlain(id, url) {
+    const el = slotEl(id);
+    el.classList.toggle('imgfill', !!url);
+    el.classList.toggle('has', !!url);
+    el.classList.toggle('uploaded', !!state[id]);
+    const img = el.querySelector('img.main');
+    if (url) img.src = url;
+    else img.removeAttribute('src');
+  }
+
+  function setLockup(id, url) {
+    const el = slotEl(id);
+    const own = state[id];
+    const composed = !own && state.primary && state.wordmark;
+    el.classList.toggle('imgfill', !!own);
+    el.classList.toggle('composed', !!composed);
+    el.classList.toggle('has', !!(own || composed));
+    el.classList.toggle('uploaded', !!own);
+    const img = el.querySelector('img.main');
+    if (own) img.src = own;
+    else img.removeAttribute('src');
+    if (composed) {
+      el.querySelector('.cp').src = state.primary;
+      el.querySelector('.cw').src = state.wordmark;
+    }
+  }
+
+  function renderAll() {
+    SIMPLE.forEach((id) => setPlain(id, state[id]));
+    FAVS.forEach((id) => setPlain(id, state[id] || state.primary));
+    setLockup('horizontal');
+    setLockup('vertical');
+  }
+
   // ── Text fields ─────────────────────────────────────────────
   const inName = document.getElementById('in-name');
   const inBy = document.getElementById('in-by');
@@ -383,10 +503,7 @@
   // ── Reset ───────────────────────────────────────────────────
   document.getElementById('btn-reset').addEventListener('click', () => {
     Object.keys(state).forEach((k) => delete state[k]);
-    document.querySelectorAll('.slot').forEach((el) => {
-      el.classList.remove('filled');
-      el.querySelector('img').removeAttribute('src');
-    });
+    renderAll();
     inName.value = '';
     inBy.value = '';
     document.getElementById('t-name').textContent = 'GAME NAME';
@@ -416,6 +533,9 @@
         height: 1080,
         pixelRatio: 1,
         backgroundColor: '#12141a',
+        // Empty slots hold src-less <img> elements; without this filter
+        // html-to-image rejects on them and the whole export fails.
+        filter: (n) => !(n.tagName === 'IMG' && !n.getAttribute('src')),
       });
     } finally {
       sheet.classList.remove('exporting');
@@ -442,7 +562,8 @@
   });
 
   // Exposed for automated testing.
-  window.__app = { fillSlot, exportPng, state };
+  function fillSlot(id, url) { state[id] = url; renderAll(); }
+  window.__app = { fillSlot, exportPng, state, renderAll };
 })();
 </script>
 </body>

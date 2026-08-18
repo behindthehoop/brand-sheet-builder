@@ -10,12 +10,18 @@ leave the visitor's machine.
 ## Slots
 
 - **Primary mark** — the mark on its own, on dark
-- **Vertical lockup** — icon over wordmark, portrait
+- **Wordmark** — the name alone
+- **Vertical lockup** — auto-built from primary (60%) stacked over wordmark (40%),
+  or upload a complete lockup of your own
+- **Horizontal lockup** — auto-built from primary + wordmark side by side at equal
+  height, or upload a complete lockup of your own
 - **Alternate mark** — simplified mark, badge, or monogram
-- **Horizontal lockup** — icon + wordmark, full width
 - **Light check** — dark-on-light version
-- **Small size** — one master icon rendered at 16 / 32 / 64 px
-  (use the *upload small-size icon* button to fill all three at once)
+- **Small size** — the primary mark at 16 / 32 / 64 px by default; use the
+  *upload small-size icon* button (or drop onto a box) to override
+
+Hover a filled zone and hit **×** to remove an upload — lockups fall back to the
+auto-built version.
 
 Accepted formats: PNG, SVG, JPEG, WebP, AVIF.
 
