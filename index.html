@@ -193,7 +193,7 @@
     inset: 0;
     border: 1px solid currentColor;
     border-radius: var(--r, 8px);
-    opacity: .16;
+    opacity: .22;
     pointer-events: none;
   }
   .slot:not(.has) .edge { display: none; }
@@ -252,11 +252,10 @@
   .compose-v .box {
     width: 100%;
     display: flex;
-    align-items: center;
     justify-content: center;
   }
-  .compose-v .box.p { height: 60%; }
-  .compose-v .box.w { height: 40%; }
+  .compose-v .box.p { height: 60%; align-items: flex-end; padding-bottom: 22px; }
+  .compose-v .box.w { height: 40%; align-items: flex-start; padding-top: 22px; }
   .compose-v .box img {
     max-width: 90%;
     max-height: 96%;
@@ -388,6 +387,13 @@
     const ring = document.createElement('div');
     ring.className = 'ring';
     el.append(img, ring);
+    // Hairline frame around the large mark areas once they're filled;
+    // the dashed ring covers the empty state.
+    if (!el.classList.contains('mini')) {
+      const edge = document.createElement('div');
+      edge.className = 'edge';
+      el.append(edge);
+    }
     if (el.dataset.ph) {
       const ph = document.createElement('div');
       ph.className = 'ph';
